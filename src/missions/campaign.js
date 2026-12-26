@@ -350,11 +350,16 @@ export const CAMPAIGN = [
         title: 'Ghostlight', checkpoint: true, spawn: () => air(-200, 700, 800, 3.1),
         enter(m) {
           const g = m.data.ghost = m.ace('ghost', { bearing: 2.6, dist: 1300 });
-          m.goal('Survive Ghostlight and drive her off', 1, () => (g.alive && !g.dying ? 0 : 1));
+          m.goal('Survive Ghostlight and drive her off', 1, () => (g.alive && !g.dying && !g.pilot.fleeing ? 0 : 1));
           m.marker(g.pos, 'GHOSTLIGHT', { unit: g, hideInCloud: true });
           m.say('deacon', 'Nobody talk. Listen. That engine is not ours.', 1.5);
         },
-        update: (m) => m.goals[0].done,
+        update(m) {
+          // Hold out until dawn and she has to go home. Beating her sooner pays better.
+          const g = m.data.ghost;
+          if (m.stageT > 200 && g.alive && !g.dying && !g.pilot.fleeing) { g.pilot.fleeing = true; g.pilot.set('flee'); m.bus.emit('aceFlee', g); m.say('goldie', 'It is getting light. She is running for home!', 3); }
+          return m.goals[0].done;
+        },
       },
     ],
   },

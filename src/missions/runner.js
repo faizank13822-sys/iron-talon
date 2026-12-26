@@ -197,7 +197,7 @@ export class Mission {
   playerLost() {
     if (this.state === 'done') return;
     if (this.state === 'won') { this.data.lostAfter = true; this.finish(); return; }
-    this.lose(this.w.player.deathKind === 'crash' && !this.w.player.killer ? 'You flew into the scenery.' : 'You were shot down.');
+    this.lose(this.w.player.deathKind === 'crash' && !this.w.player.killer ? (this.w.player.hitName ? `You flew into ${this.w.player.hitName}.` : this.w.map.heightAt(this.w.player.pos.x, this.w.player.pos.z) > 0 ? 'You flew into the ground.' : 'You flew into the sea.') : 'You were shot down.');
   }
   lose(reason) {
     if (this.state !== 'play') return;

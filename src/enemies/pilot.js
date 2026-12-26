@@ -488,6 +488,10 @@ export class Pilot {
       _g.y = Math.max(_g.y, 0) + k; _g.normalize();
       p.throttle = 1; p.airbrake = false;
     }
+    // Coming down fast with a few seconds left: forget the target, wings level, pull straight up.
+    if (!this.diving && p.vel.y < -14 && (p.pos.y - ground) / -p.vel.y < 3.3 + (p.spec.mass - 1) * 0.8) {
+      _g.set(p.vel.x, 0, p.vel.z); if (_g.lengthSq() < 1) _g.set(p.upv.x, 0, p.upv.z); _g.normalize(); _g.y = 0.5; _g.normalize(); p.throttle = 0.6; p.airbrake = true;
+    }
     if (this.role !== 'leave' && !this.fleeing) {
       const r = Math.max(Math.abs(p.pos.x), Math.abs(p.pos.z));
       if (r > m.half * 0.96) { _g.addScaledVector(_s.set(-p.pos.x, 0, -p.pos.z).normalize(), 1.2).normalize(); }

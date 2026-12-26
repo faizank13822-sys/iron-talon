@@ -9,7 +9,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node tests/play.mjs"
+    "test": "node tests/weapons.mjs && node tests/sim.mjs 1"
   },
   "dependencies": {
     "@fontsource/league-gothic": "^6.0.0",

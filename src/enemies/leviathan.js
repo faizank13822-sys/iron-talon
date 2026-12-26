@@ -14,9 +14,9 @@ export const LEV = {
 const _v = new V3(), _q = new Q4(), _d = new V3();
 
 const PART = {
-  gun: { name: 'Gunner', hp: 210, res: 'building', boxes: [[0, 0, 0, 3.2, 3, 3.2]], score: 150, credits: 40 },
-  engine: { name: 'Engine', hp: 420, res: 'soft', boxes: [[0, 0, 0, 3.6, 3.6, 6]], score: 260, credits: 70 },
-  bay: { name: 'Bomb bay', hp: 2600, res: 'soft', boxes: [[0, 0, 0, 7, 4.5, 15]], score: 3000, credits: 900 },
+  gun: { name: 'Gunner', hp: 215, res: 'building', boxes: [[0, 0, 0, 3.2, 3, 3.2]], score: 150, credits: 40 },
+  engine: { name: 'Engine', hp: 390, res: 'soft', boxes: [[0, 0, 0, 3.6, 3.6, 6]], score: 260, credits: 70 },
+  bay: { name: 'Bomb bay', hp: 2700, res: 'soft', boxes: [[0, 0, 0, 7, 4.5, 15]], score: 3000, credits: 900 },
   hull: { name: 'Leviathan', hp: 1e9, res: 'hard', boxes: [[-14, 1, 4, 5, 6, 35], [14, 1, 4, 5, 6, 35], [0, 2, -2, 14, 5, 15], [-46, 2, -1, 34, 2, 9], [46, 2, -1, 34, 2, 9], [0, 5, 42, 26, 1.4, 5]], score: 0, credits: 0 },
 };
 
@@ -39,6 +39,13 @@ export class Leviathan {
       return t;
     };
     this.parts.hull = mk('hull', [0, 0, 0], 0); this.parts.hull.shield = true; this.parts.hull.hidden = true; this.parts.hull.radius = 90;
+    // Hull hits wear down the nearest open weak point, less the further away they land. No shot is ever wasted.
+    const shielded = this.parts.hull.hit.bind(this.parts.hull);
+    this.parts.hull.hit = (dmg, src, point, kind) => {
+      let best = null, bd = 1e9;
+      if (point) for (const l of [this.parts.gun, this.parts.engine, [this.parts.bay]]) for (const q of l) { if (!q?.alive || q.shield) continue; const d = q.pos.distanceTo(point) - (q.big ? 9 : 0); if (d < bd) { bd = d; best = q; } }
+      if (best) best.hit(dmg * clamp(1.05 - Math.max(0, bd) / 34, 0.24, 0.85), src, point, kind); else shielded(dmg, src, point, kind);
+    };
     LEV.guns.forEach((g, i) => {
       const t = mk('gun', g, i);
       const flak = LEV.flak.includes(i);
@@ -116,6 +123,8 @@ export class Leviathan {
 
   die() {
     this.dying = 0.01;
+    // Once it is beaten, flying through the wreck should not steal the win.
+    for (const t of [this.parts.hull, this.parts.bay, ...this.parts.gun, ...this.parts.engine]) t.noCrash = true;
     for (const g of this.parts.gun) { g.alive = false; }
     for (const e of this.parts.engine) e.alive = false;
     this.world.bus.emit('bossDown', this);

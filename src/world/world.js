@@ -215,7 +215,7 @@ export class World {
           if (t.contains(a.pos, 1.2)) {
             t.hit(a.isPlayer ? 160 : 220, a, a.pos, 'crash');
             if (t.light) a.damage('wingL', a.parts.wingL.max * 0.35, null, a.pos, 'crash');
-            else a.crash('ground');
+            else { a.hitName = t.boss ? 'the Leviathan' : t.name ? `the ${t.name.toLowerCase()}` : 'something solid'; a.crash('ground'); }
             break;
           }
         }

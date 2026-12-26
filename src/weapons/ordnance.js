@@ -102,7 +102,18 @@ export class Ordnance {
   predict(p, type, out) {
     const m = this.world.map, v = _b.copy(p.vel);
     out.copy(p.pos);
-    if (type === 'rocket') { v.addScaledVector(p.fwd, 45); const f = _d.copy(p.fwd); for (let i = 0; i < 60; i++) { const dt = 0.05; if (i * dt < 1.6) v.addScaledVector(f, 210 * dt); v.y -= G * 0.6 * dt; out.addScaledVector(v, dt); if (out.y <= m.surface(out.x, out.z)) return true; } return false; }
+    out.addScaledVector(p.upv, -1.6);
+    if (type === 'rocket') {
+      // Same steps as fall(): the motor pushes along a nose that slowly swings into the line of flight.
+      const f = _d.copy(p.fwd), dt = 1 / 30, turn = damp(2, dt); v.addScaledVector(f, 45);
+      for (let i = 0; i < 120; i++) {
+        if (i * dt < 1.6) v.addScaledVector(f, 210 * dt);
+        v.y -= G * 0.6 * dt; out.addScaledVector(v, dt);
+        f.lerp(_a.copy(v).normalize(), turn).normalize();
+        const s = m.surface(out.x, out.z); if (out.y <= s) { out.y = s; return true; }
+      }
+      return false;
+    }
     for (let i = 0; i < 260; i++) {
       v.y -= G * 1.15 * 0.06;
       out.addScaledVector(v, 0.06);

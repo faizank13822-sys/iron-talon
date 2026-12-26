@@ -3,6 +3,7 @@ import { Pilot, STYLES } from '../src/enemies/pilot.js';
 import { flyTo } from '../src/flight/instructor.js';
 import { V3, clamp, dirFrom, headingOf, leadPoint, G } from '../src/core/math.js';
 import { ROUNDS } from '../src/weapons/guns.js';
+import { TORP } from '../src/weapons/ordnance.js';
 
 // Stays on a target the way a person would.
 STYLES.hound = { attackFor: [40, 70], extendFor: [1.5, 3], evade: ['break', 'jink', 'scissors'], range: 420, energy: 0.2 };
@@ -51,15 +52,15 @@ export class Bot {
     const gt = this.groundGoal();
     const threat = air.some((e) => e.pilot?.target === p && e.pos.distanceTo(p.pos) < 500);
     if (m.state === 'won') { this.go(m.home ? S.copy(m.home.pos).setY(Math.max(300, m.home.pos.y)) : S.set(0, 600, 0)); return; }
-    if (p.fuel < 0.1 || (gt && !this.weaponFor(gt) && !gt.airborne) || (p.worst < 0.35 && w.zones.some((z) => z.type === 'supply' && !(z.cool > 0)))) {
+    if (p.fuel < 0.1 || (gt && !this.weaponFor(gt) && !gt.airborne && !(gt.isShip && p.stores.torpedo > 0)) || (p.worst < 0.35 && w.zones.some((z) => z.type === 'supply' && !(z.cool > 0)))) {
       const z = w.zones.filter((q) => q.type === 'supply').sort((a, b) => a.pos.distanceTo(p.pos) - b.pos.distanceTo(p.pos))[0];
       if (z) { this.mode = 'supply'; this.go(z.pos); return; }
     }
     if (ring) { this.mode = 'ring'; this.go(ring.pos); return; }
     if (gt && gt.airborne) { this.mode = 'airpart'; this.strafe(gt, dt); }
-    else if (gt && !(threat && near.length)) { this.mode = 'bomb'; pressed = this.bomb(gt, dt); }
+    else if (gt && (!(threat && near.length) || (gt.isShip && gt.L > 150 && p.stores.torpedo > 0))) { this.mode = 'bomb'; pressed = this.bomb(gt, dt); }
     else if (air.length || w.targets.some((t) => t.type === 'drone' && t.alive)) {
-      const dr = w.targets.find((t) => t.type === 'drone' && t.alive);
+      const dr = air.length ? null : w.targets.find((t) => t.type === 'drone' && t.alive);
       if (dr) { this.mode = 'drone'; this.strafe(dr, dt); } else {
         this.mode = 'air'; this.ai.restT = 0; this.ai.update(dt);
         if (p.gunHeat > 82) p.trigger = false;
@@ -86,6 +87,10 @@ export class Bot {
   }
   strafe(t, dt) {
     const p = this.p;
+    // Break off and line up again if it has been circling without a shot.
+    if (t !== this.sT) { this.sT = t; this.cold = 0; } this.cold = p.trigger || p.pos.distanceTo(t.pos) > 900 ? 0 : (this.cold || 0) + dt; if (this.cold > 16 && !(this.out > 0)) { this.cold = 0; this.out = 7; this.outY = 0.1; }
+    // The bomb bay is on the belly, so get underneath before pulling up into it.
+    if (t.type === 'lev_bay' && !(this.out > 0) && p.pos.y > t.pos.y - 50) { S.copy(t.pos).addScaledVector(t.vel, 5); D.copy(p.pos).sub(t.pos).setY(0); if (D.length() < 420) S.addScaledVector(D.normalize(), 700); S.y = t.pos.y - 190; this.go(S); return; }
     leadPoint(p.pos, p.vel, t.pos, t.vel, ROUNDS.mg.speed, T, G);
     D.copy(T).sub(p.pos);
     const d = D.length(); D.divideScalar(d);
@@ -93,17 +98,30 @@ export class Bot {
     this.avoid(D);
     flyTo(p, D); p.throttle = 1;
     const ang = Math.acos(clamp(D.dot(p.fwd), -1, 1));
-    if (d < 560 && ang < 0.05 && p.gunHeat < 85) { p.trigger = true; p.gunMode = t.airborne && t.boss ? 4 : 1; }
-    if (d < (t.boss ? 170 : 60)) { this.out = t.boss ? 6 : 3; this.outY = t.type === 'lev_bay' ? -0.2 : 0.3; }
+    if (d < 560 && ang < 0.05 && p.gunHeat < 85) { p.trigger = true; this.cold = 0; p.gunMode = t.airborne && t.boss ? 4 : 1; }
+    if (d < (t.type === 'lev_bay' ? 230 : t.boss ? 170 : 60)) { this.out = t.boss ? 6 : 3; this.outY = t.type === 'lev_bay' ? -0.35 : 0.3; }
+  }
+  /** Low, slow and level from a kilometre out, aimed ahead of the ship, then break away. */
+  torpedo(t, flat, dt) {
+    const p = this.p; p.weapon = 'torpedo';
+    if (this.away > 0) { this.away -= dt; S.copy(p.pos).sub(t.pos).setY(0).normalize(); S.y = 0.12; this.avoid(S); flyTo(p, S); p.throttle = 1; return false; }
+    T.copy(t.pos).addScaledVector(t.vel, flat / 24); const hd = headingOf(S.copy(T).sub(p.pos)), fast = p.speed > TORP.maxSpeed - 6;
+    const want = flat > 2200 ? 160 : 34; dirFrom(hd, clamp((want - p.pos.y) / 260, -0.32, 0.22), D); if (p.pos.y < 24) D.y = Math.max(D.y, 0.05); if (this.w.map.surface(p.pos.x + p.vel.x * 2, p.pos.z + p.vel.z * 2) > 5) this.avoid(D);
+    flyTo(p, D.normalize()); p.throttle = fast ? 0 : flat < 2200 ? 0.45 : 0.9;
+    const aim = Math.abs(Math.atan2(p.fwd.x * D.z - p.fwd.z * D.x, p.fwd.x * D.x + p.fwd.z * D.z));
+    if (flat < 420) { this.away = 11; return false; }
+    if (flat < 950 && p.pos.y < TORP.maxAlt - 6 && p.speed < TORP.maxSpeed - 2 && Math.abs(p.fwd.y) < 0.15 && aim < 0.05 && !(p.relCool > 0)) { this.away = 9; return true; }
+    return false;
   }
   bomb(t, dt) {
     const p = this.p, w = this.w;
     if (t !== this.last) { this.last = t; this.state = 'setup'; this.st = 0; }
     this.st = (this.st || 0) + dt;
+    const flat = Math.hypot(t.pos.x - p.pos.x, t.pos.z - p.pos.z);
+    if (t.isShip && t.L > 90 && p.stores.torpedo > 0) return this.torpedo(t, flat, dt);
     const wp = this.weaponFor(t);
     if (!wp) return false;
     p.weapon = wp;
-    const flat = Math.hypot(t.pos.x - p.pos.x, t.pos.z - p.pos.z);
     const alt = t.pos.y + 650;
     p.throttle = 0.9;
     if (this.state === 'setup') {

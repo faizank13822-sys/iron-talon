@@ -122,6 +122,8 @@ export class Plane {
     const w = this.world;
     dmg *= this.hitScale;
     if (this.isPlayer) { dmg *= w.playerDamageMul; this.damageTaken += dmg; }
+    // Wingmen can worry an ace, but finishing one is your job.
+    if (this.ace && src && src.team === 0 && !src.isPlayer) dmg *= 0.22;
     const P = this.parts[part];
     const before = P.hp / P.max;
     P.hp -= dmg;

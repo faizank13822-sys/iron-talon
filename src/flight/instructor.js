@@ -1,6 +1,6 @@
 import { V3, Q4, clamp, smooth } from '../core/math.js';
 
-const _q = new Q4(), _l = new V3();
+const _q = new Q4(), _l = new V3(), _t = new V3();
 
 /**
  * Turns a wanted direction into stick and rudder. The player uses it in Easy
@@ -8,6 +8,15 @@ const _q = new Q4(), _l = new V3();
  */
 export function flyTo(p, dir, o = {}) {
   const gain = o.gain ?? 1;
+  // Too low to pull through a half loop: go round in a flat turn instead of diving at the ground.
+  if (p.fwd.y > -0.3 && dir.y < 0.5 && dir.dot(p.fwd) < 0.25) {
+    const room = p.pos.y - p.world.map.surface(p.pos.x, p.pos.z);
+    if (room < 260 + p.speed * 3.6) {
+      const n = Math.hypot(p.fwd.x, p.fwd.z) || 1, fx = p.fwd.x / n, fz = p.fwd.z / n, cross = dir.x * -fz + dir.z * fx;
+      const side = Math.abs(cross) > 0.25 ? Math.sign(cross) : p.right.y < 0 ? 1 : -1;
+      _t.set(fx * 0.3 - fz * side, room < 180 ? 0.3 : 0.06, fz * 0.3 + fx * side).normalize(); dir = _t;
+    }
+  }
   _q.copy(p.quat).invert();
   _l.copy(dir).applyQuaternion(_q);
   const ang = Math.acos(clamp(-_l.z, -1, 1));
