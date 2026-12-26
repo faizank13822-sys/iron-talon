@@ -70,7 +70,7 @@ export function patch(mat, o = {}) {
       .replace('#include <project_vertex>', `#include <project_vertex>\n vec4 wp_ = vec4(transformed, 1.);\n#ifdef USE_INSTANCING\n wp_ = instanceMatrix * wp_;\n#endif\n vWP = (modelMatrix * wp_).xyz;\n${o.vEnd || ''}`);
     let f = s.fragmentShader
       .replace('#include <common>', `#include <common>\nvarying vec3 vWP;\n${ATMOS_GLSL}\n${o.fPars || ''}`)
-      .replace('#include <fog_fragment>', `if(any(isnan(gl_FragColor.rgb))) gl_FragColor.rgb = vec3(.1); gl_FragColor.rgb = applyAir(gl_FragColor.rgb, vWP, ${(o.air ?? 1).toFixed(2)});`)
+      .replace('#include <fog_fragment>', `if(!(gl_FragColor.r + gl_FragColor.g + gl_FragColor.b < 4e4)) gl_FragColor.rgb = vec3(.1); gl_FragColor.rgb = applyAir(gl_FragColor.rgb, vWP, ${(o.air ?? 1).toFixed(2)});`)
       .replace('#include <opaque_fragment>', `${o.fOut || ''}\n outgoingLight = min(outgoingLight - totalEmissiveRadiance, vec3(1.25)) + totalEmissiveRadiance;\n#include <opaque_fragment>`);
     if (o.fMap) f = f.replace('#include <map_fragment>', o.fMap);
     if (o.fColor) f = f.replace('#include <color_fragment>', `#include <color_fragment>\n${o.fColor}`);

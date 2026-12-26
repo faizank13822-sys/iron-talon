@@ -4,7 +4,6 @@
   "description": "A 1940s-style propeller dogfighting game for the browser. Everything is generated in code.",
   "private": true,
   "type": "module",
-  "license": "MIT",
   "scripts": {
     "dev": "vite",
     "build": "vite build",

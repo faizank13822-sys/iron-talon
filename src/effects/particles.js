@@ -28,7 +28,7 @@ export class Particles {
       fragmentShader: `${ATMOS_GLSL} uniform sampler2D tP; varying vec2 vU, vQ; varying vec4 vC; varying vec4 vI; varying vec3 vP; varying vec2 vR;
         void main(){
           float k = vI.x; int kind = int(vI.y + .5); float f = vI.z; vec3 col; float a;
-          if(kind == 2){ float g = (1. - abs(vQ.y)) * (1. - vQ.x * vQ.x); col = vC.rgb * g * (1. - k) * vC.a; gl_FragColor = vec4(col, 0.); return; }
+          if(kind == 2){ float g = max(0., 1. - abs(vQ.y)) * max(0., 1. - vQ.x * vQ.x); col = vC.rgb * g * (1. - k) * vC.a; gl_FragColor = vec4(col, 0.); return; }
           if(kind == 3){ float r = length(vQ); float g = exp(-r * r * 5.) - .0067; col = vC.rgb * max(g, 0.) * (1. - k) * (1. - k) * vC.a; gl_FragColor = vec4(col, 0.); return; }
           if(kind == 5){ gl_FragColor = vec4(applyAir(vC.rgb * (.5 + .5 * fract(k * 23.)), vP, 1.), 1.) * smoothstep(1., .8, k); return; }
           vec4 t = texture2D(tP, vec2(mod(f, 4.), floor(f / 4.)) * vec2(.25, .5) + clamp(vU, .004, .996) * vec2(.25, .5)); a = t.a;
@@ -66,7 +66,7 @@ export class Tracers {
     this.mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: atmos,
       vertexShader: `attribute vec4 aP; attribute vec3 aV; varying vec2 vQ; varying vec3 vC; void main(){ vQ = position.xy; float c = floor(aP.w); vC = c < .5 ? vec3(4.6, 2.5, .7) : c < 1.5 ? vec3(6., 4.4, 2.2) : c < 2.5 ? vec3(5.2, .95, .35) : c < 3.5 ? vec3(6., 1.7, .7) : vec3(4.4, 1.35, .5);
         float big = c > .5 && c < 1.5 || c > 2.5 && c < 3.5 ? 1.7 : 1.; vec3 tail = aP.xyz - aV / max(length(aV), .01) * (c > .5 && c < 1.5 ? 13. : 17.) * position.x; vec4 a = viewMatrix * vec4(tail, 1.); vec4 b = viewMatrix * vec4(aP.xyz, 1.); vec2 d = (viewMatrix * vec4(aV, 0.)).xy; d = length(d) > .001 ? normalize(d) : vec2(1., 0.); float w = max(.11 * big, -a.z * .00135 * big); a.xy += vec2(-d.y, d.x) * position.y * w; gl_Position = projectionMatrix * a; if(-b.z < 3.) gl_Position = vec4(0., 0., -9., 1.); }`,
-      fragmentShader: 'varying vec2 vQ; varying vec3 vC; void main(){ float g = (1. - vQ.y * vQ.y) * pow(1. - vQ.x, 1.4); gl_FragColor = vec4(mix(vC, vec3(7., 6., 4.4), pow(1. - vQ.x, 6.) * .5) * g, 1.); }' });
+      fragmentShader: 'varying vec2 vQ; varying vec3 vC; void main(){ float x = clamp(1. - vQ.x, 0., 1.), g = max(0., 1. - vQ.y * vQ.y) * pow(x, 1.4); gl_FragColor = vec4(mix(vC, vec3(7., 6., 4.4), pow(x, 6.) * .5) * g, 1.); }' });
     this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 21;
   }
   sync(guns) {

@@ -30,7 +30,7 @@ export class Fx {
     b.on('ram', ({ pos }) => { this.sparks(pos, 30, 60, 1.4); this.fireball(pos, 5, 4); this.chips(pos, _b.set(0, 0, 0), 14, 24); });
     b.on('leak', (p) => this.sparks(p.pos, 6, 20, 1));
     b.on('gunSilenced', ({ pos }) => { this.fireball(pos, 4, 4); this.sparks(pos, 10, 30, 1); this.chips(pos, _b.set(0, 6, 0), 5, 12); });
-    b.on('bigGuns', ({ ship }) => { for (const s of [-1, 1]) { _a.set(s * 3, 14, -68).applyQuaternion(ship.quat).add(ship.pos); this.g.fast.add(K.GLOW, _a.x, _a.y, _a.z, 0, 0, 0, 0.35, 40, 60, 5, 2.6, 0.9, 1); for (let i = 0; i < 8; i++) this.g.smoke.add(K.FIRE, _a.x, _a.y, _a.z, ship.fwd.x * rand(20, 90) + rand(-9, 9), rand(2, 18), ship.fwd.z * rand(20, 90) + rand(-9, 9), rand(1, 3), 5, 22, 0.5, 0.45, 0.4, 0.8, 1.6); } });
+    b.on('bigGuns', ({ ship }) => { for (const s of [-1, 1]) { _a.set(s * 3, 14, -68).applyQuaternion(ship.quat).add(ship.pos); this.g.fast.add(K.GLOW, _a.x, _a.y, _a.z, 0, 0, 0, 0.35, 40, 60, 5, 2.6, 0.9, 1); for (let i = 0; i < 8; i++) this.g.smoke.add(K.FIRE, _a.x, _a.y, _a.z, ship.fwd.x * rand(20, 90) + rand(-9, 9), rand(2, 18), ship.fwd.z * rand(20, 90) + rand(-9, 9), rand(0.8, 2.2), 5, 22, 0.5, 0.45, 0.4, 0.8, 1.6); } });
     b.on('bossCrash', (B) => { this.mark(D.FOAM, B.pos, 190, 22); this.mark(D.RING, B.pos, 520, 5); for (let i = 0; i < 14; i++) this.splash(_a.set(B.pos.x + rand(-80, 80), 0, B.pos.z + rand(-40, 40)), rand(4, 8), 14); });
     b.on('supply', (z) => { for (let i = 0; i < 30; i++) this.g.fast.add(K.GLOW, z.pos.x + rand(-9, 9), z.pos.y + rand(-9, 9), z.pos.z + rand(-9, 9), rand(-24, 24), rand(-24, 24), rand(-24, 24), rand(0.5, 1), 0.7, 0.2, 1.2, 4, 1.5, 1, 2); });
     b.on('ring', (z) => { for (let i = 0; i < 26; i++) { const a = rand(0, TAU); this.g.fast.add(K.SMOKE, z.pos.x + Math.cos(a) * 30, z.pos.y + Math.sin(a) * 30, z.pos.z, rand(-9, 9), rand(-9, 9), rand(-9, 9), 1.6, 5, 12, 1, 0.8, 0.45, 0.5, 1); } });
@@ -71,7 +71,7 @@ export class Fx {
     if (kind !== 'bullet' || Math.random() < 0.22) this.chips(point, plane.vel, kind === 'bullet' ? 2 : 6, 9); if (kind === 'cannon') this.fireball(point, 1.4, 3, plane.vel);
   }
   flak(p) {
-    this.flash(p, 9); this.light(p, 9000, 130, 0.2); const n = Math.ceil(5 * lerp(0.6, 1, this.q)); for (let i = 0; i < n; i++) this.g.smoke.add(K.FIRE, p.x + rand(-2, 2), p.y + rand(-2, 2), p.z + rand(-2, 2), rand(-10, 10), rand(-8, 10), rand(-10, 10), rand(2.4, 4.6), 2.4, rand(7, 12), 0.05, 0.048, 0.046, 0.95, 2.6, 0, rand(-0.3, 0.3)); this.sparks(p, 7, 48, 0.8);
+    this.flash(p, 9); this.light(p, 9000, 130, 0.2); const n = Math.ceil(5 * lerp(0.6, 1, this.q)); this.fireball(p, 3.4, 3); for (let i = 0; i < n; i++) this.g.smoke.add(K.SMOKE, p.x + rand(-2, 2), p.y + rand(-2, 2), p.z + rand(-2, 2), rand(-10, 10), rand(-8, 10), rand(-10, 10), rand(2.6, 5), 2.6, rand(7, 12), 0.07, 0.066, 0.063, 1, 2.6, 0, rand(-0.3, 0.3)); this.sparks(p, 7, 48, 0.8);
   }
   muzzle({ plane: p, kind }) {
     if (this.far(p.pos, 1400)) return; const can = kind === 'cannon', L = can ? p.spec.guns.cannon : p.spec.guns.mg;
