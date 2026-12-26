@@ -75,6 +75,8 @@ export function portCinderholm(w, o = {}) {
   for (const [x, z] of [[-470, -1722], [-300, -1722], [-10, -1722], [200, -1722], [430, -1722]]) out.cranes.push(b.t('crane', x, z, { y: 7.4, rot: 0, group: 'crane' }));
   for (let i = 0; i < 11; i++) b.t('warehouse', -560 + i * 98, i % 2 ? -1800 : -1788, { rot: i % 3 ? 0 : Math.PI / 2 });
   for (let i = 0; i < 6; i++) b.t('warehouse', -470 + i * 170, -1880, { rot: Math.PI / 2 });
+  for (const [x, z, r] of [[-860, -1800, 0.1], [-930, -1790, 0], [-1010, -1900, 1.57], [720, -1800, 0], [790, -1795, 0], [880, -1870, 1.57]]) b.t('warehouse', x, z, { rot: r });
+  for (let i = 0; i < 14; i++) b.t('truck', -620 + i * 92, -1752 + (i % 3) * 6, { rot: Math.PI / 2 + (i % 2) * Math.PI });
   out.depots.push(b.depot(-960, -1990, { mark: true, group: 'A' }), b.depot(-1220, -2080, { mark: true, group: 'B' }), b.depot(840, -2030, { mark: true, group: 'C' }), b.depot(1130, -1900, { mark: true, group: 'D' }));
   out.ammo = [b.t('ammodump', -700, -1960), b.t('ammodump', 640, -1900)];
   out.dock = b.t('drydock', -760, -1690, { y: 0, mark: true, hp: 900 });
@@ -88,8 +90,8 @@ export function portCinderholm(w, o = {}) {
   out.fieldFlak = [b.t('flakgun', 2380, -2900), b.t('gunnest', 2760, -3330)];
   b.t('factory', 60, -2140, { rot: 0.1 }); b.t('tower', 330, -1960);
   b.balloon(-540, -1500, 230); b.balloon(-180, -1430, 260); b.balloon(180, -1450, 230); b.balloon(520, -1560, 260); b.balloon(-900, -1760, 250); b.balloon(860, -1720, 240);
-  b.town(-60, -2520, 1500, 860); b.town(-1180, -2250, 480, 280); b.town(1080, -2180, 420, 300);
-  b.s('church', -60, -2420, 0);
+  b.town(-40, -2330, 1700, 860, { step: 31 }); b.town(-1180, -2280, 520, 320, { step: 32 }); b.town(1080, -2180, 460, 340, { step: 32 }); b.town(-780, -1880, 420, 160, { step: 30 }); b.town(1000, -1780, 380, 160, { step: 30 });
+  b.s('church', -140, -2060, 0); b.s('church', 420, -2520, 1.2);
   return out;
 }
 

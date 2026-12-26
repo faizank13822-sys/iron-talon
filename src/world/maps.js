@@ -56,7 +56,7 @@ export const MAPS = {
     gorges: [{ x: -1950, z: 560, dx: 0.35, dz: -1, w: 95 }, { x: 1720, z: -500, dx: 0.9, dz: 0.55, w: 105 }],
     h(n, x, z, ctx) {
       const e = edgeFall(x, z, 0.99, 0.84);
-      const r = n.ridge(x / 2600 + 4, z / 2600, 6, 0.52);
+      const r = n.ridge(x / 2600 + 4, z / 2600, 5, 0.45);
       let v = 90 + r * 820 + n.fbm(x / 700, z / 700, 4) * 70;
       const d = ctx.railD;
       const k = smooth(110, 1050, d);
@@ -112,7 +112,7 @@ export const MAPS = {
     name: 'Roof of the World', seed: 131, trees: 0.6, snow: 520, alpine: true,
     h(n, x, z) {
       const e = edgeFall(x, z, 0.98, 0.6);
-      const v = islands(n, x, z, 3600, 0.5) * 900 * e + smooth(0.55, 0.95, n.ridge(x / 3000, z / 3000, 5)) * 520 * e;
+      const v = islands(n, x, z, 3600, 0.5) * 900 * e + smooth(0.5, 0.98, n.ridge(x / 3600, z / 3600, 3, 0.4)) * 620 * e;
       return v - 34;
     },
   },
@@ -152,6 +152,16 @@ export class GameMap {
         if (v > max) max = v;
       }
     }
+    // Two gentle passes remove single-sample spikes and leave ridges alone.
+    for (let pass = 0; pass < 2; pass++) {
+      const src = H.slice();
+      for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) {
+        const k = j * N + i; if (src[k] < 14) continue;
+        const e = (src[k - 1] + src[k + 1] + src[k - N] + src[k + N]) * 0.16 + (src[k - N - 1] + src[k - N + 1] + src[k + N - 1] + src[k + N + 1]) * 0.09;
+        H[k] = src[k] * 0.35 + e * 0.65;
+      }
+    }
+    max = 0; for (const v of H) if (v > max) max = v;
     this.maxHeight = max;
   }
 

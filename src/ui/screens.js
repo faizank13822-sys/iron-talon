@@ -42,7 +42,7 @@ export class Screens {
   /* ---------------------------------------------------- start */
 
   splash(p = 0, text = 'Warming up the engine') {
-    if (this.name !== 'splash') this.show('splash', `<div class="mast"><h1>IRON<br>TALON</h1><p class="sub">Lantern Squadron needs a pilot</p><div class="load"><i></i></div><p class="note"></p></div>`);
+    if (this.name !== 'splash') this.show('splash', `<div class="mast"><h1>IRON <br>TALON</h1><p class="sub">Lantern Squadron needs a pilot</p><div class="load"><i></i></div><p class="note"></p></div>`);
     this.el.querySelector('.load i').style.width = Math.round(p * 100) + '%';
     this.el.querySelector('.note').textContent = text;
   }
@@ -56,7 +56,7 @@ export class Screens {
     this.g.gfx?.setBackdrop?.('deck');
     const d = this.d, done = Object.keys(d.missions).length, next = CAMPAIGN[Math.min(d.unlockedMission, CAMPAIGN.length) - 1];
     this.show('menu', `
-      <div class="mast"><h1>IRON<br>TALON</h1></div>
+      <div class="mast"><h1>IRON <br>TALON</h1></div>
       <nav>
         <button data-act="briefing" data-id="${next.id}" class="lead" autofocus>${done ? 'Continue' : 'Start campaign'}<small>${next.n}. ${next.name}</small></button>
         <button data-act="campaign">Missions<small>${done} of ${CAMPAIGN.length} flown</small></button>

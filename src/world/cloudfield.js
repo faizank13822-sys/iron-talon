@@ -13,12 +13,12 @@ export class CloudField {
       // Even spread with jitter keeps gaps between clouds.
       const g = Math.ceil(Math.sqrt(n)), cx = (i % g + r()) / g, cz = (Math.floor(i / g) + r()) / g;
       const big = 0.6 + r() * r() * 1.3;
-      const c = { pos: new V3((cx - 0.5) * half * 2.1, env.cloudAlt + r.range(-130, 170), (cz - 0.5) * half * 2.1), rx: 250 * big, ry: 74 * big * r.range(0.8, 1.3), rz: 210 * big, seed: r.int(1, 1e6), blobs: [] };
-      const m = 4 + Math.floor(big * 4);
+      const c = { pos: new V3((cx - 0.5) * half * 2.1, env.cloudAlt + r.range(-130, 170), (cz - 0.5) * half * 2.1), rx: 390 * big, ry: 86 * big * r.range(0.8, 1.3), rz: 320 * big, seed: r.int(1, 1e6), blobs: [] };
+      const m = 6 + Math.floor(big * 6);
       for (let k = 0; k < m; k++) {
-        const a = r() * 6.283, q = Math.sqrt(r()) * 0.75;
+        const a = r() * 6.283, q = Math.sqrt(r()) * 0.8;
         const s = (1 - q * 0.45) * r.range(0.6, 1);
-        c.blobs.push({ x: Math.cos(a) * q * c.rx, y: r.range(-0.15, 0.55) * c.ry * (1 - q * 0.6), z: Math.sin(a) * q * c.rz, r: c.ry * 1.25 * s + 34 });
+        c.blobs.push({ x: Math.cos(a) * q * c.rx, y: r.range(-0.2, 0.75) * c.ry * (1 - q * 0.7), z: Math.sin(a) * q * c.rz, r: c.ry * 1.05 * s + 40 });
       }
       this.list.push(c);
     }

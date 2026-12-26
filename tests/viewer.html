@@ -1,0 +1,12 @@
+<!doctype html><html><body style="margin:0;background:#000"><canvas id="c" width="1280" height="720"></canvas><script type="module">
+import * as THREE from 'three';
+import { setAtmos, atmos } from '/src/world/atmosphere.js'; import { ENVS } from '/src/world/envs.js'; import { Sky } from '/src/world/sky.js'; import { Post } from '/src/effects/post.js'; import * as TX from '/src/world/textures.js';
+window.V = {}; const r = new THREE.WebGLRenderer({ canvas: c, antialias: false }); r.setSize(1280, 720, false); r.shadowMap.enabled = true;
+const t0 = performance.now(); const tex = { noise: TX.buildNoise(), holes: TX.buildHoles(), oil: TX.buildOil(), puffs: TX.buildPuffs(), waves: TX.buildWaves() }; const t1 = performance.now(); Object.assign(tex, await TX.buildLayers(256)); const t2 = performance.now();
+console.log('tex ms', t1 - t0 | 0, t2 - t1 | 0);
+const post = new Post(r, tex); post.setSize(1280, 720, { samples: 4, bloom: 5, shafts: true });
+V.scene = (env) => { const e = ENVS[env]; setAtmos(e); post.u.uExp.value = e.exposure; const s = new THREE.Scene(); const sky = new Sky(tex); s.add(sky.mesh); s.environment = sky.bake(r); s.environmentIntensity = e.amb; const sun = new THREE.DirectionalLight(new THREE.Color(...e.sunCol), e.sunI); sun.position.copy(e.sun).multiplyScalar(60); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 200 }); s.add(sun); s.sun = sun; return s; };
+V.cam = new THREE.PerspectiveCamera(40, 1280 / 720, 0.1, 20000);
+V.shoot = (s, p, l, fov = 40) => { V.cam.fov = fov; V.cam.updateProjectionMatrix(); V.cam.position.set(...p); V.cam.lookAt(...l); V.cam.updateMatrixWorld(); atmos.uCam.value.copy(V.cam.position); post.begin(); r.render(s, V.cam); post.end(V.cam, null); };
+Object.assign(V, { THREE, r, tex, post, atmos, ENVS }); V.ready = true;
+</script></body></html>

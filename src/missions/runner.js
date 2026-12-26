@@ -192,7 +192,7 @@ export class Mission {
   onLanded() {
     this.landed = true;
     const p = this.w.player;
-    if (this.state === 'won') { this.data.homeLanded = true; this.after(1.6, () => this.finish()); } else if (this.state === 'play') { p.service(1, 1); this.bus.emit('rearmed', p); }
+    if (this.state === 'won') { this.data.homeLanded = true; this.after(1.6, () => this.finish()); } else if (this.state === 'play') { p.service(1, 1); if (this.time > 5) this.bus.emit('rearmed', p); }
   }
   playerLost() {
     if (this.state === 'done') return;

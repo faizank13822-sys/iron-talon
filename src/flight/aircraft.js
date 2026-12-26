@@ -261,7 +261,7 @@ export class Plane {
     if (boosting) power = Math.max(power, 1) * 1.62;
     if (this.overheated) power *= 0.45;
     const heatTarget = alive ? 18 + 46 * this.throttle + (1 - this.frac('engine')) * 22 : 10;
-    if (boosting) this.heat += 14.5 * dt;
+    if (boosting) this.heat += 14.5 * (this.coolBoost || 1) * dt;
     else this.heat += (heatTarget - this.heat) * damp(0.16 + (spd / s.vmax) * 0.08, dt);
     if (this.heat >= 100 && !this.overheated) {
       this.overheated = true; this.heat = 100;

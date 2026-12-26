@@ -20,7 +20,7 @@ export class Hud {
     const d = Math.min(devicePixelRatio || 1, 1.5);
     this.W = innerWidth; this.H = innerHeight; this.d = d;
     this.cv.width = Math.round(this.W * d); this.cv.height = Math.round(this.H * d);
-    this.S = clamp(Math.min(this.W / 1280, this.H / 720), 0.6, 1.5);
+    this.S = clamp(Math.min(this.W / 1280, this.H / 720), matchMedia('(pointer: coarse)').matches ? 0.78 : 0.6, 1.5);
     this.faces = {};
   }
   bind(m) {
@@ -43,7 +43,7 @@ export class Hud {
     b.on('targetDown', ({ target, src }) => { if (src?.isPlayer && target.score) { this.killT = 0.5; if (target.score >= 100) this.pop(target.name.toUpperCase(), '+' + target.score, COL.bone); } });
     b.on('supply', () => this.pop('REARMED AND PATCHED', '', COL.green));
     b.on('rearmed', () => this.pop('REARMED ON DECK', 'Throttle up to launch', COL.green));
-    b.on('nerveReady', () => this.pop('NERVE READY', this.touch ? 'Tap the flame' : 'Press X', COL.amber));
+    b.on('nerveReady', () => this.pop('NERVE READY', this.touch ? 'Tap NERVE' : 'Press X', COL.amber));
     b.on('overheat', (p) => p.isPlayer && this.pop('ENGINE OVERHEATED', 'Ease off the boost', COL.red));
     b.on('gunsJam', (p) => p.isPlayer && this.pop('GUNS TOO HOT', 'Let them cool', COL.red));
     b.on('flapsBlown', (p) => p.isPlayer && this.pop('FLAPS UP', 'Too fast', COL.bone));
@@ -72,6 +72,9 @@ export class Hud {
     c.fillStyle = 'rgba(8,10,12,.7)'; c.fillText(s, x + 1.2, y + 1.4);
     c.fillStyle = col; c.fillText(s, x, y);
   }
+
+  /** True when a label would not cover one already drawn this frame. */
+  room(x, y, w, h) { for (const r of this.used) if (Math.abs(r[0] - x) < (r[2] + w) / 2 && Math.abs(r[1] - y) < (r[3] + h) / 2) return false; this.used.push([x, y, w, h]); return true; }
 
   /** Paint a dial once and reuse it. */
   face(key, r, o) {
@@ -111,11 +114,11 @@ export class Hud {
 
   draw(dt, cam, control, fcam, opt) {
     const c = this.c, p = this.w.player;
-    this.cam = cam; this.t += dt; this.touch = opt.touch;
+    this.cam = cam; this.t += dt; this.touch = opt.touch; this.inside = fcam.view === 'cockpit' && !fcam.behind;
     c.setTransform(this.d, 0, 0, this.d, 0, 0);
     c.clearRect(0, 0, this.W, this.H);
     if (!this.on || !p) return;
-    const S = this.S;
+    const S = this.S; this.used = [];
     this.hitT -= dt; this.killT -= dt;
     if (!p.down) {
       if (!fcam.behind) this.sights(p, control, fcam, S);
@@ -203,7 +206,7 @@ export class Hud {
     if (q.behind) return;
     if (type === 'carpet') { _w.y += 1; const e = this.project(_v.copy(p.fwd).setY(0).normalize().multiplyScalar(p.speed * 0.8).add(_w)); c.lineWidth = 3 * S; c.setLineDash([5 * S, 5 * S]); c.beginPath(); c.moveTo(x, y); c.lineTo(e.x, e.y); c.stroke(); c.setLineDash([]); } else {
       c.beginPath(); c.arc(x, y, 14 * S, 0, TAU); c.stroke(); c.beginPath(); c.moveTo(x - 21 * S, y); c.lineTo(x - 7 * S, y); c.moveTo(x + 7 * S, y); c.lineTo(x + 21 * S, y); c.moveTo(x, y - 21 * S); c.lineTo(x, y - 7 * S); c.moveTo(x, y + 7 * S); c.lineTo(x, y + 21 * S); c.stroke();
-      if (type === 'dive' && steep < 0.8) this.text('STEEPER', x, y + 32 * S, 15 * S, COL.dim, 'center');
+      if (type === 'dive' && steep < 0.8) this.text('STEEPER', x, y > this.H - 110 * S ? y - 30 * S : y + 32 * S, 15 * S, COL.dim, 'center');
     }
     if (this.gx && !q.on) return;
     c.strokeStyle = 'rgba(239,230,208,.25)'; c.lineWidth = 1; c.beginPath(); c.moveTo(this.gx, this.gy); c.lineTo(x, y); c.stroke();
@@ -235,7 +238,7 @@ export class Hud {
         const col = hunting ? COL.red : '#e9856b';
         c.strokeStyle = col; c.lineWidth = (e === tr ? 2.6 : 1.6) * S; c.globalAlpha = clamp(1.25 - d / w.sight, 0.45, 1);
         this.corners(q.x, q.y, s, e === tr ? 0.9 : 0.42);
-        this.text(d > 999 ? (d / 1000).toFixed(1) + ' km' : Math.round(d / 10) * 10 + ' m', q.x, q.y + s + 11 * S, 14 * S, col, 'center');
+        if (this.room(q.x, q.y + s + 11 * S, 44 * S, 15 * S)) this.text(d > 999 ? (d / 1000).toFixed(1) + ' km' : Math.round(d / 10) * 10 + ' m', q.x, q.y + s + 11 * S, 14 * S, col, 'center');
         if (e === tr || e.ace?.def) { this.text(e.name.toUpperCase(), q.x, q.y - s - (e === tr ? 17 : 10) * S, 17 * S, e.ace?.def ? COL.amber : COL.bone, 'center'); if (e === tr || d < 700) this.bar(q.x, q.y - s - 7 * S, 40 * S, Math.min(e.health, e.worst * 1.3), COL.red); }
         if (e.pilot && !e.pilot.aware && d < 1500) this.text('UNAWARE', q.x, q.y - s - 9 * S, 12 * S, COL.green, 'center');
         c.globalAlpha = 1;
@@ -270,17 +273,28 @@ export class Hud {
       if (!t.mark && t !== tr) { continue; }
       list.push({ t, d: t.pos.distanceTo(p.pos) });
     }
+    this.missionMarks(p, S);
     list.sort((a, b) => a.d - b.d);
     list.slice(0, 14).forEach(({ t, d }, i) => {
       const q = this.project(_v.copy(t.pos).setY(t.pos.y + (t.airborne ? 0 : t.boxes[0][4] + 6)));
       if (!q.on) { if (i === 0 && !this.m.markers.length) this.arrow(q, COL.amber, S, d); return; }
-      const near = i < 3 || t === tr;
+      const near = (i < 3 || t === tr) && this.room(q.x, q.y - 12 * S, 78 * S, 44 * S);
       c.strokeStyle = COL.amber; c.lineWidth = 1.8 * S; c.globalAlpha = near ? 0.95 : 0.55;
       const s = (near ? 7 : 5) * S;
       c.beginPath(); c.moveTo(q.x, q.y - s); c.lineTo(q.x + s, q.y); c.lineTo(q.x, q.y + s); c.lineTo(q.x - s, q.y); c.closePath(); c.stroke();
       if (near) { this.text(t.name.toUpperCase(), q.x, q.y - 26 * S, 15 * S, COL.amber, 'center'); this.bar(q.x, q.y - 15 * S, 32 * S, t.hp / t.max, COL.amber); if (d < 5000) this.text(d > 999 ? (d / 1000).toFixed(1) + ' km' : Math.round(d) + ' m', q.x, q.y + 17 * S, 13 * S, COL.dim, 'center'); }
       c.globalAlpha = 1;
     });
+    for (const z of w.zones) {
+      if (z.off_) continue;
+      const d = z.pos.distanceTo(p.pos), q = this.project(z.pos);
+      if (!q.on || z.type === 'ring' && z !== w.zones.find((r) => r.type === 'ring' && !r.off_)) continue;
+      if (z.type === 'supply' && d < 4500) { c.globalAlpha = z.cool > 0 ? 0.3 : 0.85; this.text(z.cool > 0 ? 'RESTOCKING' : 'SUPPLY', q.x, q.y - 12 * S, 15 * S, COL.green, 'center'); this.text(d > 999 ? (d / 1000).toFixed(1) + ' km' : Math.round(d) + ' m', q.x, q.y + 2 * S, 12 * S, COL.dim, 'center'); c.globalAlpha = 1; }
+    }
+  }
+
+  missionMarks(p, S) {
+    const c = this.c;
     for (const m of this.m.markers) {
       if (m.unit && !m.unit.alive || m.hideInCloud && m.unit?.inCloud > 0.5) continue;
       const pos = m.unit ? m.unit.pos : m.pos;
@@ -288,15 +302,10 @@ export class Hud {
       const col = m.ally || m.home ? COL.ally : COL.amber;
       if (!q.on) { this.arrow(q, col, S, d); continue; }
       if (m.unit?.kind === 'plane') continue;
+      if (!m.home && !this.room(q.x, q.y - 8 * S, 84 * S, 30 * S)) continue;
       this.text(m.label, q.x, q.y - 14 * S, 17 * S, col, 'center');
       if (d > 320) this.text(d > 999 ? (d / 1000).toFixed(1) + ' km' : Math.round(d) + ' m', q.x, q.y + 1 * S, 13 * S, COL.dim, 'center');
       c.strokeStyle = col; c.lineWidth = 1.5 * S; c.beginPath(); c.moveTo(q.x - 5 * S, q.y + 9 * S); c.lineTo(q.x, q.y + 14 * S); c.lineTo(q.x + 5 * S, q.y + 9 * S); c.stroke();
-    }
-    for (const z of w.zones) {
-      if (z.off_) continue;
-      const d = z.pos.distanceTo(p.pos), q = this.project(z.pos);
-      if (!q.on || z.type === 'ring' && z !== w.zones.find((r) => r.type === 'ring' && !r.off_)) continue;
-      if (z.type === 'supply' && d < 4500) { c.globalAlpha = z.cool > 0 ? 0.3 : 0.85; this.text(z.cool > 0 ? 'RESTOCKING' : 'SUPPLY', q.x, q.y - 12 * S, 15 * S, COL.green, 'center'); this.text(d > 999 ? (d / 1000).toFixed(1) + ' km' : Math.round(d) + ' m', q.x, q.y + 2 * S, 12 * S, COL.dim, 'center'); c.globalAlpha = 1; }
     }
   }
 
@@ -315,8 +324,10 @@ export class Hud {
     const n = this.needles, k = Math.min(1, dt * 7);
     const kmh = p.speed * 3.6;
     n.spd = lerp(n.spd, kmh / 800, k); n.alt = lerp(n.alt, (p.pos.y % 1000) / 1000, Math.abs(n.alt - (p.pos.y % 1000) / 1000) > 0.5 ? 1 : k); n.thr = lerp(n.thr, p.throttle, k); n.heat = lerp(n.heat, p.heat / 100, k); n.fuel = lerp(n.fuel, p.fuel, k);
+    // In the cockpit the real panel does this job.
+    if (this.inside) { const y = this.H - 34 * S; this.text(`${Math.round(kmh / 5) * 5} km/h`, 24 * S, y - 26 * S, 26 * S, p.stall > 0 ? COL.red : COL.bone); this.text(`${Math.round(p.pos.y / 5) * 5} m`, 24 * S, y, 26 * S); let x = 24 * S; if (p.flaps) { this.tag('FLAPS', x, y - 60 * S, S, COL.amber); x += 58 * S; } if (p.boosting) this.tag('BOOST', x, y - 60 * S, S, COL.red); return; }
     const touch = this.touch, q = touch ? 0.62 : 1, R = 52 * S * q, r = 31 * S * q;
-    let x = touch ? 14 * S + R * 1.1 : 24 * S + R, y = touch ? 100 * S + R : this.H - 22 * S - R;
+    let x = touch ? 14 * S + R * 1.1 : 24 * S + R, y = touch ? 86 * S + R : this.H - 22 * S - R;
     const stallF = p.spec.stall * 3.6 / 800;
     this.dial('spd', x, y, R, n.spd, { a0: 2.36, a1: 7.06, ticks: 16, major: 4, name: 'KM/H', label: (t) => Math.round(t * 800), zones: [[0, stallF, '#b5452c'], [p.spec.vmax * 3.6 * 1.55 / 800, 1, '#b5452c']] });
     this.text(String(Math.round(kmh / 5) * 5), x, y + R * 0.68, 19 * S * q, p.stall > 0 ? COL.red : COL.bone, 'center');
@@ -337,7 +348,7 @@ export class Hud {
 
   armament(p, S) {
     const c = this.c, touch = this.touch;
-    const x = this.W - (touch ? 16 : 24) * S, y = touch ? 196 * S : this.H - 26 * S;
+    const x = this.W - (touch ? 16 : 24) * S, y = touch ? 170 * S : this.H - 26 * S;
     const mode = GUN_MODES[p.gunMode];
     const can = p.gunMode === 2, ammo = can ? p.cannonAmmo : p.gunMode === 4 ? `${p.mgAmmo} / ${p.cannonAmmo}` : p.mgAmmo;
     if (p.weapon) {
@@ -417,7 +428,7 @@ export class Hud {
   }
 
   topRight(p, S) {
-    const m = this.m, w = this.w, x = this.W - (this.touch ? 70 : 24) * S; let y = 24 * S;
+    const m = this.m, w = this.w, x = this.W - (this.touch ? 78 : 24 * S); let y = 24 * S;
     if (m.clock !== undefined) { this.text(time(m.clock), x, y, 34 * S, m.clock < 20 ? COL.red : COL.bone, 'right'); y += 30 * S; }
     this.text(m.score.toLocaleString('en-US'), x, y, 24 * S, COL.bone, 'right'); y += 22 * S;
     if (m.data.clock) { this.text('REACHES THE STRAIT IN ' + time(m.data.clock), x, y, 17 * S, m.data.clock < 90 ? COL.red : COL.amber, 'right'); y += 20 * S; }

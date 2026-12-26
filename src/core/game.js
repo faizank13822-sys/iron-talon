@@ -117,7 +117,7 @@ export class Game {
   subtitle(r) {
     if (!this.settings.subtitles) return;
     const el = this.radio;
-    el.className = 'on' + (r.cast.side ? ' foe' : '');
+    el.className = 'on' + (r.cast.side ? ' foe' : '') + (this.world?.boss ? ' low' : '');
     el.innerHTML = `<img src="${artURL('face', r.who, 96)}" alt=""><div><b>${r.cast.name}</b><span></span></div>`;
     el.querySelector('span').textContent = r.text;
     clearTimeout(this.radT); this.radT = setTimeout(() => (el.className = ''), r.dur * 1000 + 500);
