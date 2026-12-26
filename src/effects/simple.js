@@ -13,3 +13,9 @@ export function simplePlane(type, color) {
   for (const f of d.fins) add(0.12, f.h, 1.1, f.x, f.y + f.h / 2, f.z + 0.6);
   return g;
 }
+
+export function simpleBoxes(t) {
+  const g = new THREE.Group(), m = new THREE.MeshLambertMaterial({ color: t.team ? 0x6a5a50 : 0x8a8f70 });
+  for (const b of t.boxes) { const q = new THREE.Mesh(new THREE.BoxGeometry(b[3] * 2, b[4] * 2, b[5] * 2), m); q.position.set(b[0], b[1], b[2]); g.add(q); }
+  return g;
+}

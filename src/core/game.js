@@ -2,15 +2,16 @@ import * as THREE from 'three';
 import { V3, clamp } from './math.js';
 import { Input } from './input.js';
 import { Save } from '../progression/save.js';
-import { World } from '../world/world.js';
-import { GameMap } from '../world/maps.js';
 import { PlayerControl } from '../flight/control.js';
 import { FlightCamera } from '../flight/camera.js';
 import { ROUNDS } from '../weapons/guns.js';
 import { leadPoint, G } from './math.js';
-import { simplePlane } from '../effects/simple.js';
+import { simplePlane, simpleBoxes } from '../effects/simple.js';
+import { Mission } from '../missions/runner.js';
+import { missionById } from '../missions/campaign.js';
+import { WEAPON_ORDER, ORDNANCE } from '../weapons/ordnance.js';
 
-/** Stage 1: one plane, one enemy, one good fight. */
+/** Stage 2: every weapon, damage, enemies and a harbour full of targets, still in simple shapes. */
 export class Game {
   boot() {
     this.canvas = document.getElementById('view');
@@ -30,7 +31,7 @@ export class Game {
     const sea = new THREE.Mesh(new THREE.PlaneGeometry(30000, 30000), new THREE.MeshLambertMaterial({ color: 0x2f5f78 }));
     sea.rotation.x = -Math.PI / 2; this.scene.add(sea);
     const grid = new THREE.GridHelper(14000, 140, 0x6d94a6, 0x4f7f95); grid.position.y = 1; this.scene.add(grid);
-    this.map = new GameMap('deep');
+    
     this.tracers = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xffd070 }));
     this.tracers.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(1400 * 6), 3));
     this.tracers.frustumCulled = false; this.scene.add(this.tracers);
@@ -48,10 +49,8 @@ export class Game {
   start() {
     for (const m of this.meshes.values()) this.scene.remove(m);
     this.meshes.clear();
-    const w = this.world = new World({ map: this.map, veteran: false });
-    const p = w.spawn('tinder', { isPlayer: true, pos: new V3(0, 600, 1500), speed: 95 });
-    w.spawn('midge', { pos: new V3(120, 720, -100), heading: Math.PI, ai: { skill: 0.35, neverQuit: true } });
-    w.bus.on('planeDown', ({ plane }) => w.after(2.5, () => this.finish(!plane.isPlayer)));
+    this.mission = new Mission(missionById('harbor_fire'), { save: this.save, plane: 'anvil', onEnd: (r) => this.finish(r.won) });
+    const w = this.world = this.mission.w, p = w.player;
     this.control.reset(p); this.fcam.reset(p, this.control);
     this.state = 'play'; this.input.enabled = true; this.input.requestLock();
   }
@@ -77,8 +76,9 @@ export class Game {
     if (this.input.take('flaps')) p.flaps = !p.flaps;
     for (let i = 1; i <= 4; i++) if (this.input.take('gun' + i)) p.gunMode = i;
     this.control.update(dt, inp, p, w.veteran);
-    w.step(dt);
-    if (!p.alive) w.after(2, () => this.finish(false));
+    if (inp.wheel) { let i = WEAPON_ORDER.indexOf(p.weapon); for (let k = 0; k < 6; k++) { i = (i + Math.sign(inp.wheel) + 6) % 6; if (p.maxStores[WEAPON_ORDER[i]] > 0) break; } p.weapon = WEAPON_ORDER[i]; }
+    w.ordnance.playerRelease(p, dt, inp.secondary, this.input.take('secondaryDown'), this.input.take('secondaryUp'));
+    this.mission.step(dt);
     this.fcam.update(dt, p, this.control, inp.look, { shake: 1, ground: (x, z) => w.map.surface(x, z) });
     this.input.endFrame();
   }
@@ -92,6 +92,8 @@ export class Game {
     for (const p of w.planes) {
       if (!this.meshes.has(p)) { const m = simplePlane(p.type, p.team ? 0x333338 : 0xc8a050); this.scene.add(m); this.meshes.set(p, m); }
     }
+    for (const t of w.targets) if (!t.hidden && !this.meshes.has(t)) { const m = simpleBoxes(t); this.scene.add(m); this.meshes.set(t, m); }
+    for (const b of w.ordnance.items) if (!this.meshes.has(b)) { const m = simpleBoxes({ boxes: [[0, 0, 0, 0.5, 0.5, 1.5]], team: 0 }); this.scene.add(m); this.meshes.set(b, m); }
     for (const [p, m] of this.meshes) { m.visible = p.alive; m.position.copy(p.pos); m.quaternion.copy(p.quat); }
     const a = this.tracers.geometry.attributes.position, g = w.guns;
     for (let i = 0; i < g.n; i++) for (let k = 0; k < 3; k++) { const on = g.life[i] > 0; a.array[i * 6 + k] = on ? g.pos[i * 3 + k] : 0; a.array[i * 6 + 3 + k] = on ? g.pos[i * 3 + k] - g.vel[i * 3 + k] * 0.02 : 0; }
@@ -107,6 +109,6 @@ export class Game {
       put(leadPoint(p.pos, p.vel, e.pos, e.vel, ROUNDS.mg.speed, new V3(), G), (x, y) => { h.strokeStyle = '#ffd24a'; h.beginPath(); h.arc(x, y, 6, 0, 7); h.stroke(); });
     }
     h.fillStyle = '#fff';
-    h.fillText(`SPD ${Math.round(p.speed * 3.6)}  ALT ${Math.round(p.pos.y)}  THR ${Math.round(p.throttle * 100)}  HEAT ${Math.round(p.heat)}  GUN ${Math.round(p.gunHeat)}  HP ${Math.round(p.health * 100)}${p.stall > 0 ? '  STALL' : ''}`, 20, H - 24);
+    h.fillText(`SPD ${Math.round(p.speed * 3.6)}  ALT ${Math.round(p.pos.y)}  THR ${Math.round(p.throttle * 100)}  HEAT ${Math.round(p.heat)}  GUN ${Math.round(p.gunHeat)}  HP ${Math.round(p.health * 100)}  ${ORDNANCE[p.weapon].name} ${p.stores[p.weapon]}${p.stall > 0 ? '  STALL' : ''}`, 20, H - 24);
   }
 }

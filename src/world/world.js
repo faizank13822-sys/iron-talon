@@ -27,9 +27,10 @@ export class World {
     this.fuelRate = 1;
     this.sight = this.env.sight || 4200;
     this.ceiling = 3000;
+    this.softCeil = 1450;                // enemies prefer to fight below this
     this.targetCeil = 220;
     this.time = 0;
-    this.planes = []; this.targets = []; this.chutes = []; this.zones = []; this.fires = [];
+    this.planes = []; this.targets = []; this.chutes = []; this.zones = []; this.fires = []; this.things = [];
     this.guns = new Guns(this);
     this.ordnance = new Ordnance(this);
     this.turrets = new TurretSystem(this);
@@ -120,7 +121,9 @@ export class World {
     if (this.clouds) for (const p of this.planes) if (p.alive) p.inCloud = this.clouds.density(p.pos);
     for (const p of this.planes) if (p.alive && p.pilot) p.pilot.update(dt);
     for (const p of this.planes) if (p.alive) p.step(dt);
+    for (const t of this.things) t.step(dt);
     for (const t of this.targets) t.step(dt);
+    if (this.player) this.player.lit = this.player.litT > this.time;
     this.turrets.step(dt);
     this.guns.step(dt);
     this.ordnance.step(dt);

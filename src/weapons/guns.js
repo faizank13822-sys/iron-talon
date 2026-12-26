@@ -5,7 +5,7 @@ const _a = new V3(), _b = new V3(), _d = new V3(), _q = new Q4(), _l0 = new V3()
 
 /** What each round does. grav is a share of real gravity, so drop stays gentle. */
 export const ROUNDS = {
-  mg: { speed: 620, dmg: 7, life: 1.5, grav: 0.75, r: 0.5, color: 0 },
+  mg: { speed: 620, dmg: 8, life: 1.5, grav: 0.75, r: 0.5, color: 0 },
   cannon: { speed: 500, dmg: 34, life: 1.9, grav: 1, r: 0.8, color: 1, blast: 5 },
   enemyMg: { speed: 540, dmg: 4.6, life: 1.4, grav: 0.75, r: 0.4, color: 2 },
   enemyCannon: { speed: 460, dmg: 15, life: 1.7, grav: 1, r: 0.6, color: 3 },

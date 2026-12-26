@@ -1,6 +1,7 @@
 import { V3, G, clamp, lerp, rand, pick, randSign, dirFrom, headingOf, leadPoint, UP, wrapPi } from '../core/math.js';
 import { flyTo } from '../flight/instructor.js';
 import { ROUNDS } from '../weapons/guns.js';
+import { wingmanStrike } from './wingmen.js';
 
 const _d = new V3(), _t = new V3(), _g = new V3(), _s = new V3(), _r = new V3();
 
@@ -34,7 +35,7 @@ export class Pilot {
     this.thinkT = rand(0, 0.3);
     this.fireT = 0; this.fireFor = 0; this.restT = 0;
     this.errA = rand(0, 6); this.errB = rand(0, 6);
-    this.reactT = 0; this.blunderT = 0; this.lostT = 0;
+    this.reactT = 0; this.evadeCd = 0; this.lostT = 0;
     this.lastSeen = new V3(); this.hasToken = false;
     this.man = null; this.manSide = 1;
     this.wanderH = headingOf(plane.fwd);
@@ -65,10 +66,10 @@ export class Pilot {
     const p = this.p, w = this.world;
     if (!p.alive || p.dying) { if (this.hasToken) w.director.release(this); p.trigger = false; return; }
     this.stateT += dt; this.thinkT -= dt; this.fireT -= dt; this.restT -= dt;
-    this.blunderT -= dt; this.reactT -= dt;
+    this.reactT -= dt; if (this.state !== 'evade') this.evadeCd -= dt;
     if (this.thinkT <= 0) { this.thinkT = rand(0.16, 0.32); this.think(); }
     p.trigger = false; p.boost = false; p.flaps = false; p.airbrake = false;
-    this.act(dt);
+    if (!(this.role === 'wingman' && this.state !== 'evade' && wingmanStrike(this, _g, dt))) this.act(dt); else p.throttle = 0.95;
     this.keepClear();
     flyTo(p, _g, { gain: 0.75 + this.skill * 0.35 });
   }
@@ -85,7 +86,7 @@ export class Pilot {
 
     // Someone on our tail? React after a human delay, and sometimes not at all.
     const thr = this.findThreat();
-    if (thr && this.state !== 'evade' && this.state !== 'blunder') {
+    if (thr && this.evadeCd <= 0 && this.state !== 'evade' && this.state !== 'blunder') {
       if (this.threat !== thr) { this.threat = thr; this.reactT = rand(0.25, 1.5) * (1.45 - this.skill); }
       if (this.reactT <= 0) {
         if (Math.random() < 0.13 * (1.1 - this.skill)) { this.set('blunder', rand(1.4, 2.6)); return; }
@@ -167,6 +168,7 @@ export class Pilot {
     if (!opts.length) opts = ['break', 'jink'];
     const m = pick(opts);
     this.man = m; this.manT = 0;
+    this.evadeCd = rand(2.5, 6.5) * (1.35 - this.skill) * (this.p.ace ? 0.6 : 1);   // nobody can dodge forever
     _s.copy(thr.pos).sub(p.pos);
     this.manSide = Math.sign(_s.dot(p.right)) || randSign();   // break into the attacker
     if (m === 'cloud') { const c = this.world.clouds.nearest(p.pos); if (c) this.cloudGoal = new V3().copy(c); }
@@ -258,8 +260,13 @@ export class Pilot {
   actCruise(dt) {
     const p = this.p, w = this.world;
     this.wanderH += Math.sin(this.errA + w.time * 0.13) * 0.12 * dt;
-    const r = Math.hypot(p.pos.x, p.pos.z);
-    if (r > 3600) this.wanderH += clamp(wrapPi(headingOf(_s.set(-p.pos.x, 0, -p.pos.z)) - this.wanderH), -1, 1) * 0.4 * dt;
+    const r = Math.hypot(p.pos.x, p.pos.z), pl = w.player;
+    // With nothing to chase, drift back towards the fight instead of wandering off.
+    if (this.role === 'hunt' && pl && !pl.down && this.stateT > 6 && p.pos.distanceTo(pl.pos) > 900) {
+      this.wanderH += clamp(wrapPi(headingOf(_s.copy(pl.pos).sub(p.pos)) - this.wanderH), -1, 1) * 0.8 * dt;
+      this.cruiseAlt = clamp(pl.pos.y + 150, 350, 1900);
+      if (this.stateT > 14 && p.team === 1 && this.world.time > 20) this.aware = true;
+    } else if (r > 3600) this.wanderH += clamp(wrapPi(headingOf(_s.set(-p.pos.x, 0, -p.pos.z)) - this.wanderH), -1, 1) * 0.4 * dt;
     const want = this.cruiseAlt || 620;
     dirFrom(this.wanderH, clamp((want - p.pos.y) / 700, -0.3, 0.35), _g);
     p.throttle = this.cruise;
@@ -330,7 +337,12 @@ export class Pilot {
     } else p.throttle = 1;
     if (d > 750 && p.heat < 80) p.boost = this.style.energy > 0.5;
     // Never collide head on.
-    if (d < 260 && t.fwd.dot(p.fwd) < -0.6 && closing > 90) { _g.addScaledVector(p.upv, 0.5).addScaledVector(p.right, this.manSide * 0.4).normalize(); if (d < 170) this.set('extend', rand(2, 4)); }
+    if (d < (this.headOn ? 130 : 260) && t.fwd.dot(p.fwd) < -0.6 && closing > 90) { _g.addScaledVector(p.upv, 0.5).addScaledVector(p.right, this.manSide * 0.4).normalize(); if (d < (this.headOn ? 80 : 170)) this.set('extend', rand(2, 4)); }
+    // Do not fly straight down someone else's gun barrel.
+    else if (!this.headOn && d > 180 && d < 950 && this.skill > 0.3 && closing > 60) {
+      _s.copy(p.pos).sub(t.pos).normalize();
+      if (_s.dot(t.fwd) > 0.985) { const k = Math.sin(this.stateT * 2.1 + this.errA) * (0.25 + this.skill * 0.35); _g.addScaledVector(p.right, k).addScaledVector(p.upv, 0.18 * Math.cos(this.stateT * 1.7)).normalize(); }
+    }
     // If we bleed too much energy, leave and come back.
     if (this.style.energy > 0.5 && p.speed < p.spec.stall * 1.45 && off > 0.5) { this.set('extend', rand(...this.style.extendFor)); return; }
     if (off > 1.2 && this.stateT > 5 && Math.random() < dt * 0.5 * this.style.energy) { this.set('extend', rand(...this.style.extendFor)); return; }
@@ -480,6 +492,7 @@ export class Pilot {
       const r = Math.max(Math.abs(p.pos.x), Math.abs(p.pos.z));
       if (r > m.half * 0.96) { _g.addScaledVector(_s.set(-p.pos.x, 0, -p.pos.z).normalize(), 1.2).normalize(); }
     }
+    if (p.team !== 0 && p.pos.y > w.softCeil && !p.spec.bomber) { _g.y = Math.min(_g.y, 0.02 - (p.pos.y - w.softCeil) / 900); _g.normalize(); }
     if (p.pos.y > w.ceiling - 150) { _g.y = Math.min(_g.y, -0.05); _g.normalize(); }
     if (p.spec.bomber) return;
     for (const e of w.planes) {
