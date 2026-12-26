@@ -79,7 +79,7 @@ export function spawnAce(world, id, o = {}) {
   const A = ACES[id];
   const vet = world.veteran ? 1.15 : 0.92;
   const state = {
-    id, def: A, saidHit: 0, tauntT: world.time + rand(14, 24), canFlee: o.canFlee ?? true, fled: false,
+    id, def: A, saidHit: 0, tauntT: rand(12, 20), canFlee: o.canFlee ?? true, fled: false,
     onDefeat(plane, src) {
       // First time beaten they may slip away, trailing smoke.
       if (this.canFlee && !this.fled && plane.lostWing === 0 && !plane.lostTail && src) {
