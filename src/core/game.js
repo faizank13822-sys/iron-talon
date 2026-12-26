@@ -34,7 +34,7 @@ export class Game {
     this.radio = document.getElementById('radio');
     this.cap = document.getElementById('cap');
     this.state = 'splash'; this.slow = 1; this.mission = null; this.audio = null; this.installEvent = null;
-    this.fps = 60; this.lowT = 0;
+    this.fps = 60; this.lowT = 0; this.stepT = 0;
   }
   get settings() { return this.save.settings; }
 
@@ -98,7 +98,7 @@ export class Game {
     this.input.enabled = true; this.input.releaseAll(); this.input.endFrame();
     document.body.classList.add('flying');
     this.touch.show(TouchPad.wanted(this.settings), p);
-    this.lockT = 0;
+    this.lockT = 0; this.fps = 60; this.lowT = this.stepT = 0;
     this.last = performance.now();
   }
 
@@ -189,7 +189,7 @@ export class Game {
     if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {});
   }
   applySettings(k) {
-    if (k === 'quality') this.gfx.setQuality(this.settings.quality);
+    if (k === 'quality') { this.autoDone = false; this.gfx.scaleDown = 1; this.gfx.setQuality(this.settings.quality); }
     if (k === 'volume' || k === 'music') this.audio?.levels();
   }
   resize() { this.gfx?.resize(); this.hud.resize(); this.fcam.cam.aspect = innerWidth / innerHeight; }
@@ -205,9 +205,12 @@ export class Game {
     this.audio?.tick(real);
     if (this.settings.quality === 'auto' && this.state === 'fly') this.autoQuality(real);
   }
+  /** Keeps Automatic near 60 frames a second. */
   autoQuality(dt) {
-    this.lowT = this.fps < 43 ? this.lowT + dt : Math.max(0, this.lowT - dt);
-    if (this.lowT > 4) { this.lowT = 0; this.gfx.stepDown(); }
+    if (this.world.time < 4 || this.autoDone) return;
+    if (this.stepT > 0) { this.stepT -= dt; if (this.stepT <= 0 && this.fps < this.stepFps * 1.06) { this.gfx.stepBack(); this.autoDone = true; } return; }
+    this.lowT = this.fps < 54 ? this.lowT + dt : Math.max(0, this.lowT - dt);
+    if (this.lowT > 3) { this.lowT = 0; this.stepFps = this.fps; this.stepT = 3; this.gfx.stepDown(); }
   }
   pollMenuPad() {
     this.input.pollPad();

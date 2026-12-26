@@ -60,10 +60,22 @@ export class Gfx {
     await tick(0.93, 'Warming up the engine'); this.buildBackdrop(); this.resize(); step(1, 'Ready');
   }
 
-  setQuality(name) { const n = name === 'auto' ? this.auto : name; if (this.q === QUALITY[n]) return; this.q = QUALITY[n]; this.resize(); if (this.m) { const m = this.m, f = this.fcam; this.unload(true); this.load(m, f); } }
-  stepDown() { const n = this.q.name === 'high' ? 'medium' : this.q.name === 'medium' ? 'low' : null; if (!n) { if (this.scaleDown === undefined) { this.scaleDown = 0.75; this.resize(); } return; } this.auto = n; const q = QUALITY[n]; const keep = this.q; this.q = { ...keep, ...q, trees: keep.trees, puffs: keep.puffs, layers: keep.layers }; this.q.name = n; this.resize(); this.applyShadow(); }
+  setQuality(name) { const n = name === 'auto' ? this.auto : name; if (this.q === QUALITY[n]) { this.resize(); return; } this.q = QUALITY[n]; this.resize(); if (this.m) { const m = this.m, f = this.fcam; this.unload(true); this.load(m, f); } }
+  /** Automatic only. Sharpness goes first, then the next preset down. */
+  stepDown() {
+    const s = this.scaleDown || 1;
+    if (this.q.name !== 'low' && s > 0.9) { this.scaleDown = 0.84; this.resize(); return; }
+    const n = this.q.name === 'high' ? 'medium' : this.q.name === 'medium' ? 'low' : null;
+    if (!n) { if (s > 0.8) { this.scaleDown = 0.75; this.resize(); } return; }
+    this.auto = n; this.scaleDown = 1; const q = QUALITY[n], keep = this.q; this.q = { ...keep, ...q, trees: keep.trees, puffs: keep.puffs, layers: keep.layers }; this.q.name = n; this.resize(); this.applyShadow();
+  }
+  /** The last step bought nothing, so something else is capping the frame rate. Put the sharpness back. */
+  stepBack() { if (this.scaleDown < 1) { this.scaleDown = 1; this.resize(); } }
   resize() {
-    const w = innerWidth, h = innerHeight, pr = Math.min(devicePixelRatio || 1, this.q.pr) * (this.scaleDown || 1); this.r.setPixelRatio(1); this.w = Math.max(2, Math.round(w * pr)); this.h = Math.max(2, Math.round(h * pr)); this.r.setSize(this.w, this.h, false); this.post?.setSize(this.w, this.h, { samples: this.q.samples, bloom: this.q.bloom, shafts: this.q.shafts }); if (this.cam0) { this.cam0.aspect = w / h; this.cam0.updateProjectionMatrix(); }
+    const w = innerWidth, h = innerHeight, auto = this.settings.quality === 'auto';
+    // On Automatic, big screens get a pixel budget instead of a slideshow.
+    const cap = auto ? Math.sqrt({ high: 4.2e6, medium: 1.45e6, low: 0.9e6 }[this.q.name] / (w * h)) : 9;
+    const pr = Math.min(devicePixelRatio || 1, this.q.pr, cap) * (auto ? this.scaleDown || 1 : 1); this.r.setPixelRatio(1); this.w = Math.max(2, Math.round(w * pr)); this.h = Math.max(2, Math.round(h * pr)); this.r.setSize(this.w, this.h, false); this.post?.setSize(this.w, this.h, { samples: this.q.samples, bloom: this.q.bloom, shafts: this.q.shafts }); if (this.cam0) { this.cam0.aspect = w / h; this.cam0.updateProjectionMatrix(); }
   }
 
   /* ------------------------------------------------ scenes */
