@@ -202,7 +202,7 @@ export class Screens {
       ${this.from === 'pause' ? '' : '<button class="danger" data-act="wipe">Erase all progress</button>'}</form>${this.keys()}</div>`);
   }
   keys() {
-    const r = [['Mouse', 'Steer'], ['W S', 'Throttle'], ['A D', 'Roll'], ['Q E', 'Rudder'], ['Shift', 'Boost'], ['Space', 'Flaps'], ['Left click', 'Guns'], ['Right click', 'Rocket, bomb or torpedo'], ['Wheel', 'Change weapon'], ['1 2 3 4', 'Wing guns, cannons, burst, all'], ['T', 'Track a target'], ['X', 'Nerve, when full'], ['B', 'Look behind'], ['C', 'Camera'], ['5 6 7', 'Wingmen: attack, cover, bomb'], ['G', 'Gear and hook'], ['F', 'Full screen'], ['Enter', 'Finish after a win'], ['Esc', 'Pause']];
+    const r = [['Mouse', 'Steer'], ['W S', 'Throttle'], ['A D', 'Roll'], ['Q E', 'Rudder'], ['Shift', 'Boost'], ['Space', 'Flaps'], ['Left click', 'Guns'], ['Right click', 'Rocket, bomb or torpedo'], ['Wheel or R Z', 'Change weapon'], ['1 2 3 4', 'Wing guns, cannons, burst, all'], ['T', 'Track a target'], ['X', 'Nerve, when full'], ['B', 'Look behind'], ['C', 'Camera'], ['5 6 7', 'Wingmen: attack, cover, bomb'], ['G', 'Gear and hook'], ['F', 'Full screen'], ['Enter', 'Finish after a win'], ['Esc', 'Pause']];
     const p = [['Left stick', 'Steer'], ['Right stick', 'Throttle and rudder'], ['RT, LT', 'Guns, bombs'], ['LB, RB', 'Gun mode, weapon'], ['A, B', 'Boost, flaps'], ['X, Y', 'Track, camera'], ['L3, R3', 'Nerve, look behind'], ['D-pad', 'Wingmen orders, gear']];
     const dl = (x) => `<dl class="keys">${x.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`;
     return `<section><h4>Keyboard and mouse</h4>${dl(r)}<h4>Gamepad</h4>${dl(p)}</section>`;

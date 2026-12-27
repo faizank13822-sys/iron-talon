@@ -82,7 +82,7 @@ export const CAMPAIGN = [
           m.goal('Pop the practice balloons', 4, () => dead(m.data.drones));
           m.goal('Sink the raft with a rocket or bomb', 1, () => dead(m.data.raft));
           m.say('deacon', 'Balloons ahead. Short bursts. Let them come to the sight.', 1);
-          m.say('deacon', 'Right mouse drops what the wheel has picked. Try the raft.', 9);
+          m.say('deacon', 'Pick a weapon with the wheel or R, then right mouse drops it. Try the raft.', 9);
         },
         update: (m) => m.goals.every((g) => g.done) || m.stageT > 150,
         skip() {},
@@ -130,7 +130,7 @@ export const CAMPAIGN = [
           m.goal('Destroy fuel depots', 3, () => depotsDown(P.depots));
           m.goal('Destroy the dry dock', 1, () => (P.dock.alive ? 0 : 1));
           m.data.pat = m.wave('midge', 3, { at: [300, 760, -900], heading: Math.PI, skill: 0.3 });
-          m.say('halloran', 'There she is. Pick your weapon with the wheel. Dive steep, release, pull.', 1);
+          m.say('halloran', 'There she is. Pick your weapon with the wheel or R. Dive steep, release, pull.', 1);
           m.say('goldie', 'I can smell the fuel from here. Somebody light a match.', 7);
         },
         update(m) { scramble(m, m.data.port.field, 'shard', 2, 58, 4); return m.goals.every((g) => g.done); },

@@ -252,7 +252,7 @@ export class Game {
   buttons(I, inp, p, m, w) {
     for (let i = 1; i <= 4; i++) if (I.take('gun' + i)) { p.gunMode = i; this.audio?.ui('switch'); }
     if (I.take('gunNext')) { p.gunMode = (p.gunMode % 4) + 1; this.audio?.ui('switch'); }
-    const cyc = inp.wheel ? Math.sign(inp.wheel) : I.take('weaponNext') ? 1 : 0;
+    const cyc = inp.wheel ? Math.sign(inp.wheel) : I.take('weaponNext') ? 1 : I.take('weaponPrev') ? -1 : 0;
     if (cyc && p.weapon) {
       let i = WEAPON_ORDER.indexOf(p.weapon);
       for (let k = 0; k < 6; k++) { i = (i + cyc + 6) % 6; if (p.maxStores[WEAPON_ORDER[i]] > 0) break; }

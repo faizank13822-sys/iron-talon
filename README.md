@@ -34,7 +34,7 @@ Every model, texture, sound and piece of music is made by code when the game run
 | Space | Flaps | B | Flaps |
 | Left click | Guns | LB | Gun mode |
 | Right click | Rocket, bomb or torpedo | RB | Change weapon |
-| Mouse wheel | Change weapon | X | Track a target |
+| Mouse wheel, or R and Z | Change weapon (next, previous) | X | Track a target |
 | 1 to 4 | Wing guns, cannons, burst, all guns | Y | Camera |
 | T | Track a target | Left stick click | Nerve |
 | X | Nerve (slow motion) when the bar is full | Right stick click | Look behind |

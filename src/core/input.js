@@ -2,6 +2,7 @@ import { clamp } from './math.js';
 
 const EDGE_KEYS = {
   Space: 'flaps', KeyT: 'track', KeyX: 'nerve', KeyC: 'camera', KeyG: 'gear', KeyF: 'fullscreen',
+  KeyR: 'weaponNext', KeyZ: 'weaponPrev',
   Digit1: 'gun1', Digit2: 'gun2', Digit3: 'gun3', Digit4: 'gun4',
   Digit5: 'orderAttack', Digit6: 'orderCover', Digit7: 'orderBomb',
   Enter: 'confirm', KeyP: 'pause',
